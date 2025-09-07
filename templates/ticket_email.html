@@ -1,0 +1,57 @@
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#162c1a;padding:40px 0;">
+  <tr>
+    <td align="center">
+      <table width="400" cellpadding="0" cellspacing="0" style="background:#23282e;border-radius:16px;box-shadow:0 4px 24px 0 #3ddc5a33;padding:32px 28px 28px 28px;color:#eafbe6;font-family:'Poppins',Arial,sans-serif;">
+        <tr>
+          <td align="center" style="font-size:1.5rem;font-weight:700;color:#3ddc5a;letter-spacing:1px;padding-bottom:8px;">
+            TICKET DE VENTA
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="font-size:1.1rem;font-weight:600;color:#aaffc3;padding-bottom:8px;">
+            SeedHub 🌱
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="font-size:1rem;color:#eafbe6;padding-bottom:18px;">
+            Gracias por su compra
+          </td>
+        </tr>
+        <tr>
+          <td style="border-top:1px solid #3ddc5a33;padding-top:14px;">
+            <div style="margin-bottom:8px;"><b>Venta ID:</b> {{ venta_id }}</div>
+            <div style="margin-bottom:8px;"><b>Vendedor:</b> {{ vendedor }}</div>
+            <div style="margin-bottom:8px;"><b>Fecha:</b> {{ fecha_actual }}</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding-top:18px;padding-bottom:8px;font-weight:700;color:#3ddc5a;font-size:1.1rem;">
+            PRODUCTOS
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <table width="100%" cellpadding="0" cellspacing="0" style="color:#eafbe6;font-size:1rem;">
+              {% for producto in productos %}
+              <tr>
+                <td style="padding:4px 0;">{{ producto.nombre }} x{{ producto.cantidad }}</td>
+                <td align="right" style="padding:4px 0;">${{ "%.2f"|format(producto.precio * producto.cantidad) }}</td>
+              </tr>
+              {% endfor %}
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="border-top:1px solid #3ddc5a33;padding-top:14px;font-weight:700;color:#3ddc5a;font-size:1.1rem;">
+            TOTAL: ${{ "%.2f"|format(total|float) }}
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding-top:24px;">
+            <span style="display:inline-block;background:#3ddc5a;color:#23282e;font-weight:700;padding:10px 28px;border-radius:10px;text-decoration:none;font-size:1rem;">¡Gracias por su compra!</span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>

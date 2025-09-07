@@ -1,0 +1,245 @@
+body {
+    font-family: 'Poppins', Arial, sans-serif;
+    background: url('../img/vendedor.jpg') no-repeat center center fixed;
+    background-size: cover;
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(18, 22, 20, 0.65);
+    backdrop-filter: blur(8px) saturate(120%);
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+    z-index: -1;
+}
+
+.ticket-container {
+    background: rgba(34, 38, 40, 0.82);
+    border-radius: 18px;
+    box-shadow: 0 6px 32px 0 rgba(61,220,90,0.13);
+    width: 100%;
+    max-width: 400px;
+    padding: 28px 22px 22px 22px;
+    position: relative;
+    overflow: hidden;
+    border: 1.5px solid rgba(60, 220, 90, 0.18);
+    backdrop-filter: blur(18px) saturate(120%);
+    -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+
+.ticket-container::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 8px;
+    background: linear-gradient(90deg, #3ddc5a, #236d2c);
+}
+
+h1 {
+    color: #3ddc5a;
+    text-align: center;
+    margin-top: 5px;
+    margin-bottom: 20px;
+    font-size: 24px;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 8px rgba(61,220,90,0.10);
+}
+
+.header-info {
+    text-align: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px dashed #3ddc5a44;
+}
+
+.header-info p {
+    color: #aaffc3;
+}
+
+.venta-info {
+    margin-bottom: 15px;
+}
+
+.venta-info p {
+    margin: 14px 0 14px 0;
+    color: #eafbe6;
+    font-size: 1.05rem;
+    line-height: 1.7;
+}
+
+.venta-info strong {
+    color: #aaffc3;
+}
+
+.productos-title {
+    color: #3ddc5a;
+    border-bottom: 1px solid #3ddc5a33;
+    padding-bottom: 5px;
+    margin-top: 20px;
+    letter-spacing: 1px;
+}
+
+.productos-list {
+    list-style-type: none;
+    padding: 0;
+    margin: 15px 0;
+}
+
+.productos-list li {
+    padding: 8px 0;
+    border-bottom: 1px solid #3ddc5a22;
+    display: flex;
+    justify-content: space-between;
+    color: #eafbe6;
+    font-size: 1.08rem;
+}
+
+.total-section {
+    text-align: right;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px dashed #3ddc5a44;
+    font-weight: bold;
+    font-size: 18px;
+    color: #3ddc5a;
+    letter-spacing: 1px;
+}
+
+.actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 25px;
+}
+
+button, .btn {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.3s;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 1.08rem;
+}
+
+button {
+    background: linear-gradient(90deg, #236d2c 0%, #3ddc5a 100%);
+    color: #fff;
+    box-shadow: 0 2px 12px 0 rgba(61,220,90,0.10);
+}
+
+button:hover {
+    background: linear-gradient(90deg, #3ddc5a 0%, #236d2c 100%);
+    color: #181a1b;
+    transform: translateY(-2px) scale(1.03);
+}
+
+.btn {
+    background-color: #23282e;
+    color: #aaffc3;
+    text-decoration: none;
+    text-align: center;
+    border: 1.5px solid #3ddc5a;
+}
+
+.btn:hover {
+    background-color: #3ddc5a;
+    color: #23282e;
+}
+
+.ticket-header {
+    text-align: center;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #3ddc5a44;
+}
+
+.ticket-title {
+    color: #3ddc5a;
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin: 0 0 18px 0;   /* Aumenta el margen inferior */
+    letter-spacing: 1.5px;
+    text-shadow: 0 2px 8px rgba(61,220,90,0.10);
+}
+
+.ticket-seedhub-nombre {
+    color: #aaffc3;
+    font-size: 1.13rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    display: inline-block;
+    margin-bottom: 14px;  /* Nuevo: más espacio abajo */
+}
+
+.ticket-subtitle {
+    color: #eafbe6;
+    font-size: 1rem;
+    margin-top: 0;
+    margin-bottom: 10px;  /* Más espacio abajo */
+    font-weight: 400;
+    letter-spacing: 0.5px;
+}
+
+.leaf-decoration {
+    color: #3ddc5a;
+    font-size: 1.1em;
+    vertical-align: middle;
+}
+
+@media print {
+    body {
+        background: #fff !important;
+        color: #222 !important;
+    }
+    body::before,
+    .ticket-container::after {
+        display: none !important;
+    }
+    .ticket-container {
+        background: #fff !important;
+        color: #222 !important;
+        border: 1.5px solid #bbb !important;
+        box-shadow: none !important;
+    }
+    .logo h1, .productos-title, .total-section {
+        color: #236d2c !important;
+        text-shadow: none !important;
+    }
+    .leaf-decoration {
+        color: #236d2c !important;
+        filter: none !important;
+    }
+    .subtitle-login {
+        color: #555 !important;
+    }
+    .venta-info-ticket p,
+    .header-info p,
+    .productos-list li {
+        color: #222 !important;
+    }
+    .btn, button, .actions {
+        display: none !important;
+    }
+    .ticket-header {
+        border-bottom: 1px solid #bbb !important;
+    }
+    .ticket-title {
+        color: #236d2c !important;
+        text-shadow: none !important;
+    }
+    .ticket-seedhub-nombre, .leaf-decoration {
+        color: #236d2c !important;
+    }
+    .ticket-subtitle {
+        color: #555 !important;
+    }
+}

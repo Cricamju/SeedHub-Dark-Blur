@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ticket de Venta</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles4.css') }}">
+</head>
+<body>
+    <div class="ticket-container">
+        <div class="ticket-header">
+            <h1 class="ticket-title">TICKET DE VENTA</h1>
+            <div class="ticket-seedhub">
+                <span class="ticket-seedhub-nombre">SeedHub <span class="leaf-decoration">🌱</span></span>
+            </div>
+            <div class="ticket-subtitle">Gracias por su compra</div>
+        </div>
+        <div class="venta-info venta-info-ticket">
+            <p><strong>Venta ID:</strong> {{ venta_id }}</p>
+            <p><strong>Vendedor:</strong> {{ vendedor }}</p>
+             <p><strong>Fecha:</strong> {{ fecha_actual }}</p>
+        </div>
+        <h3 class="productos-title">PRODUCTOS</h3>
+        <ul class="productos-list">
+            {% for producto in productos %}
+                <li>
+                    <span>{{ producto.nombre }} x{{ producto.cantidad }}</span>
+                    <span>${{ producto.precio * producto.cantidad }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+        <div class="total-section">
+            <p>TOTAL: ${{ total }}</p>
+        </div>
+        <div class="actions">
+            <button onclick="window.print()">Imprimir Ticket</button>
+            <a href="{{ url_for('vendedorv') }}" class="btn">Volver</a>
+        </div>
+    </div>
+</body>
+</html>

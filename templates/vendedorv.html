@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SeedHub - Punto de Venta</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <style>
+        /* Layout de dos columnas para la sección de venta */
+        .venta-columns {
+            display: flex;
+            gap: 32px;
+            margin-top: 32px;
+        }
+        .venta-col {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+        .venta-col-left {
+            max-width: 60%;
+        }
+        .venta-col-right {
+            max-width: 40%;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .venta-card {
+            background: rgba(34, 38, 40, 0.85);
+            border-radius: 22px;
+            box-shadow: 0 4px 24px 0 rgba(61,220,90,0.13);
+            padding: 28px 22px 22px 22px;
+            border: 1.5px solid rgba(60, 220, 90, 0.18);
+            backdrop-filter: blur(14px) saturate(120%);
+            -webkit-backdrop-filter: blur(14px) saturate(120%);
+            margin-bottom: 0;
+        }
+        .venta-card hr {
+            border-top: 1px solid #3ddc5a33;
+            margin: 18px 0;
+        }
+        /* Responsive para columnas */
+        @media (max-width: 1000px) {
+            .venta-columns {
+                flex-direction: column;
+                gap: 24px;
+            }
+            .venta-col-left, .venta-col-right {
+                max-width: 100%;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Variables globales para el ordenamiento
+        let currentSortColumn = null;
+        let sortDirection = 1; // 1 para ascendente, -1 para descendente
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!window.productosSeleccionados) {
+                window.productosSeleccionados = [];
+            }
+
+            document.querySelectorAll('th.sortable').forEach(header => {
+                header.addEventListener('click', () => {
+                    const columnIndex = header.cellIndex;
+                    const isSameColumn = currentSortColumn === columnIndex;
+
+                    if (isSameColumn) {
+                        sortDirection *= -1; // Cambiar dirección
+                    } else {
+                        currentSortColumn = columnIndex;
+                        sortDirection = 1; // Resetear a ascendente
+                    }
+
+                    document.querySelectorAll('th.sortable').forEach(h => {
+                        h.classList.remove('sort-asc', 'sort-desc');
+                    });
+
+                    header.classList.add(sortDirection === 1 ? 'sort-asc' : 'sort-desc');
+                    sortTable(columnIndex, sortDirection);
+                });
+            });
+
+            resaltarBajoStock();
+
+            // Evento para agregar producto por ID al presionar Enter en la barra de búsqueda
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const idBuscado = searchInput.value.trim();
+                        if (!idBuscado) return;
+
+                        // Busca la fila del producto por ID exacto
+                        const filas = document.querySelectorAll('#tabla-productos tbody tr');
+                        let encontrado = false;
+                        filas.forEach(row => {
+                            const idCelda = row.cells[0].textContent.trim();
+                            if (idCelda === idBuscado) {
+                                // Selecciona la cantidad actual del input de la fila
+                                const nombre = row.cells[1].textContent.trim();
+                                const precio = parseFloat(row.cells[2].textContent.replace('$', '').trim());
+                                const stock = parseInt(row.cells[3].textContent.trim());
+                                const id = parseInt(idCelda);
+                                const cantidadInput = row.querySelector('input[type="number"]');
+                                let cantidad = parseInt(cantidadInput.value, 10) || 1;
+                                seleccionarProducto(nombre, precio, id, stock);
+                                encontrado = true;
+                                searchInput.value = ''; // Limpia el input después de agregar
+                            }
+                        });
+                        if (!encontrado) {
+                            alert('No se encontró un producto con ese ID.');
+                        }
+                    }
+                });
+            }
+
+            // --- DEVOLUCIONES: Autocompletar datos por ID de venta ---
+            const idVentaInput = document.getElementById('id_venta');
+            const usuarioVentaInput = document.getElementById('usuario_venta');
+            const fechaDevolucionInput = document.getElementById('fecha_devolucion');
+            const productoDevueltoSelect = document.getElementById('producto_devuelto');
+
+            if (idVentaInput) {
+                idVentaInput.addEventListener('change', function() {
+                    const idVenta = idVentaInput.value.trim();
+                    if (!idVenta) return;
+
+                    // Llama a la API para obtener los datos de la venta
+                    fetch(`/api/venta/${idVenta}`)
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.error) {
+                                // No borres los campos, solo muestra alerta
+                                productoDevueltoSelect.innerHTML = '<option value="">Seleccione un producto</option>';
+                                alert('Venta no encontrada');
+                                return;
+                            }
+                            usuarioVentaInput.value = data.usuario;
+                            fechaDevolucionInput.value = data.fecha;
+                            // Llena el select de productos
+                            productoDevueltoSelect.innerHTML = '<option value="">Seleccione un producto</option>';
+                            data.productos.forEach(prod => {
+                                const opt = document.createElement('option');
+                                opt.value = prod.nombre;
+                                opt.textContent = `${prod.nombre} (${prod.cantidad})`;
+                                productoDevueltoSelect.appendChild(opt);
+                            });
+                        })
+                        .catch(() => {
+                            usuarioVentaInput.value = '';
+                            fechaDevolucionInput.value = '';
+                            productoDevueltoSelect.innerHTML = '<option value="">Seleccione un producto</option>';
+                            alert('Error al buscar la venta');
+                        });
+                });
+
+                // Nuevo: evento para Enter
+                idVentaInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const idVenta = idVentaInput.value.trim();
+                        if (!idVenta) return;
+                        fetch(`/api/venta/${idVenta}`)
+                            .then(res => res.json())
+                            .then(data => {
+                                if (data.error) {
+                                    productosVenta = [];
+                                    productosDevolver = [];
+                                    renderProductosVenta();
+                                    renderProductosDevolver();
+                                    // NO borres usuario_venta ni fecha_devolucion aquí
+                                    showToast('Venta no encontrada');
+                                    return;
+                                }
+                                document.getElementById('usuario_venta').value = data.usuario;
+                                document.getElementById('fecha_devolucion').value = data.fecha;
+                                productosVenta = data.productos.map(p => ({
+                                    nombre: p.nombre,
+                                    cantidad: p.cantidad,
+                                    precio: p.precio || 0
+                                }));
+                                renderProductosVenta();
+                                renderProductosDevolver();
+                                calcularReembolso();
+                            })
+                            .catch(() => {
+                                productosVenta = [];
+                                productosDevolver = [];
+                                renderProductosVenta();
+                                renderProductosDevolver();
+                                // NO borres usuario_venta ni fecha_devolucion aquí
+                                showToast('Error al buscar la venta');
+                            });
+                    }
+                });
+
+                // Opcional: autollenar la fecha con la fecha actual al cargar
+                const today = new Date();
+                fechaDevolucionInput.value = today.toISOString().slice(0, 10);
+            }
+        });
+
+        function sortTable(columnIndex, direction) {
+            const table = document.getElementById('tabla-productos');
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+
+            rows.sort((a, b) => {
+                const aValue = a.cells[columnIndex].textContent.trim();
+                const bValue = b.cells[columnIndex].textContent.trim();
+
+                if (columnIndex === 0 || columnIndex === 2 || columnIndex === 3) {
+                    const numA = parseFloat(aValue.replace('$', ''));
+                    const numB = parseFloat(bValue.replace('$', ''));
+                    return (numA - numB) * direction;
+                }
+
+                return aValue.localeCompare(bValue) * direction;
+            });
+
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        function seleccionarProducto(nombre, precio, id, stock) {
+            const cantidadInput = document.getElementById(`cantidad-${id}`);
+            let cantidad = parseInt(cantidadInput.value, 10);
+
+            if (isNaN(cantidad) || cantidad <= 0) {
+                alert("Por favor, ingrese una cantidad válida.");
+                return;
+            }
+
+            const productoExistente = window.productosSeleccionados.find(p => p.id === id);
+
+            if (productoExistente) {
+                // Sumar la cantidad seleccionada a la ya existente
+                let nuevaCantidad = productoExistente.cantidad + cantidad;
+                if (nuevaCantidad > stock) {
+                    alert(`No hay suficiente stock. Solo quedan ${stock} unidades.`);
+                    productoExistente.cantidad = stock;
+                    cantidadInput.value = stock - (productoExistente.cantidad - cantidad); // Ajusta el input para reflejar el máximo posible
+                } else {
+                    productoExistente.cantidad = nuevaCantidad;
+                }
+                showToast(`Producto actualizado: ${nombre} (${productoExistente.cantidad})`);
+            } else {
+                if (cantidad > stock) {
+                    alert(`No hay suficiente stock. Solo quedan ${stock} unidades.`);
+                    cantidad = stock;
+                    cantidadInput.value = stock;
+                }
+                window.productosSeleccionados.push({
+                    id: id,
+                    nombre: nombre,
+                    precio: parseFloat(precio),
+                    cantidad: cantidad,
+                    stock: stock
+                });
+                showToast(`Producto agregado: ${nombre} (${cantidad})`);
+            }
+
+            actualizarListaProductos();
+            calcularTotal();
+        }
+
+        function eliminarProducto(id) {
+            window.productosSeleccionados = window.productosSeleccionados.filter(producto => producto.id !== id);
+            actualizarListaProductos();
+            calcularTotal();
+        }
+
+        function actualizarListaProductos() {
+            const lista = document.getElementById('lista-productos');
+            const textarea = document.getElementById('productos');
+
+            lista.innerHTML = '';
+
+            if (window.productosSeleccionados.length === 0) {
+                lista.innerHTML = '<div style="color: var(--light-gray);">No hay productos seleccionados</div>';
+                textarea.value = '';
+                return;
+            }
+
+            window.productosSeleccionados.forEach(producto => {
+                const div = document.createElement('div');
+                div.className = 'producto-seleccionado';
+                div.innerHTML = `
+                    <span>${producto.nombre} (${producto.cantidad}) - $${(producto.precio * producto.cantidad).toFixed(2)}</span>
+                    <span class="eliminar-producto" onclick="eliminarProducto(${producto.id})">
+                        <i class="fas fa-times"></i>
+                    </span>
+                `;
+                lista.appendChild(div);
+            });
+
+            textarea.value = window.productosSeleccionados.map(p => `${p.nombre} (${p.cantidad})`).join(', ');
+            document.getElementById('precios-productos').value = window.productosSeleccionados.map(p => p.precio).join(',');
+            document.getElementById('cantidades-productos').value = window.productosSeleccionados.map(p => p.cantidad).join(',');
+        }
+
+        function calcularTotal() {
+            const totalInput = document.getElementById('total');
+            const total = window.productosSeleccionados.reduce(
+                (sum, producto) => sum + (producto.precio * producto.cantidad), 0
+            );
+            totalInput.value = total.toFixed(2);
+        }
+
+        function buscarProducto() {
+            const input = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('table tbody tr');
+            rows.forEach(row => {
+                const id = row.cells[0].textContent.toLowerCase();
+                const nombre = row.cells[1].textContent.toLowerCase();
+                const ubicacion = row.cells[4].textContent.toLowerCase();
+                const found = id.includes(input) || nombre.includes(input) || ubicacion.includes(input);
+                row.style.display = found ? '' : 'none';
+            });
+        }
+
+        function resaltarBajoStock() {
+            const rows = document.querySelectorAll('table tbody tr');
+            const umbralBajoStock = 5; 
+            
+            rows.forEach(row => {
+                const stock = parseInt(row.cells[3].textContent);
+                if (stock <= umbralBajoStock) {
+                    row.cells[3].classList.add('stock-warning');
+                }
+            });
+        }
+
+        function mostrarFormulario(id, link) {
+            document.querySelectorAll('.form-container').forEach(f => f.style.display = 'none');
+            document.getElementById(id).style.display = 'block';
+            document.querySelectorAll('.vendedor-nav .nav-link').forEach(a => a.classList.remove('active'));
+            if (link) link.classList.add('active');
+            // Mostrar/ocultar tabla y búsqueda solo en venta
+            if (id === 'venta-form') {
+                document.getElementById('venta-columns').style.display = 'flex';
+            } else {
+                document.getElementById('venta-columns').style.display = 'none';
+            }
+        }
+
+        function validarVenta(event) {
+            if (window.productosSeleccionados.length === 0) {
+                event.preventDefault(); // Evitar el envío del formulario
+                alert("No hay productos seleccionados. Por favor, seleccione al menos un producto.");
+            }
+        }
+
+        function cerrarSesion() {
+            showCustomConfirm('¿Estás seguro que deseas cerrar sesión?', function() {
+                fetch("{{ url_for('logout') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                }).then(response => {
+                    if (response.ok) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: '¡Sesión cerrada correctamente!',
+                            confirmButtonColor: '#3ddc5a',
+                            customClass: { popup: 'seedhub-dark-blur' },
+                            timer: 1200,
+                            showConfirmButton: false
+                        });
+                        setTimeout(() => {
+                            window.location.replace("{{ url_for('inicio') }}");
+                        }, 1200);
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error al cerrar sesión. Inténtalo de nuevo.',
+                            confirmButtonColor: '#3ddc5a',
+                            customClass: { popup: 'seedhub-dark-blur' }
+                        });
+                    }
+                }).catch(error => {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error en la conexión, no se pudo cerrar la sesión.',
+                        confirmButtonColor: '#3ddc5a',
+                        customClass: { popup: 'seedhub-dark-blur' }
+                    });
+                });
+            });
+        }
+
+        function cargarDatosDevolucion(idVenta) {
+            // Lógica para cargar datos de la venta seleccionada en el formulario de devolución
+            const filaVenta = Array.from(document.querySelectorAll('table tbody tr')).find(row => {
+                return row.cells[0].textContent.trim() === idVenta;
+            });
+
+            if (filaVenta) {
+                const idVenta = filaVenta.cells[0].textContent.trim();
+                const fechaVenta = filaVenta.cells[4].textContent.trim();
+                const usuarioVenta = filaVenta.cells[1].textContent.trim();
+                const productoDevuelto = filaVenta.cells[2].textContent.trim();
+                const cantidadDevuelta = 1; // Por defecto 1
+                const razonDevolucion = '';
+
+                document.getElementById('id_venta').value = idVenta;
+                document.getElementById('fecha_devolucion').value = fechaVenta;
+                document.getElementById('usuario_venta').value = usuarioVenta;
+                document.getElementById('producto_devuelto').value = productoDevuelto;
+                document.getElementById('cantidad_devuelta').value = cantidadDevuelta;
+                document.getElementById('razon_devolucion').value = razonDevolucion;
+
+                // Mostrar el formulario de devolución y ocultar los demás
+                mostrarFormulario('devolucion-form');
+            } else {
+                alert('Venta no encontrada');
+            }
+        }
+
+        let productosVenta = [];
+        let productosDevolver = [];
+
+        function renderProductosVenta() {
+            const tbody = document.getElementById('productos-venta-lista');
+            tbody.innerHTML = '';
+            productosVenta.forEach((prod, idx) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${prod.nombre}</td>
+                        <td>${prod.cantidad}</td>
+                        <td>$${prod.precio.toFixed(2)}</td>
+                        <td>
+                            <input type="number" min="1" max="${prod.cantidad}" value="1" id="devolver-cant-${idx}" style="width:60px;">
+                        </td>
+                        <td>
+                            <button type="button" class="action-button" onclick="agregarProductoDevolver(${idx})">Seleccionar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function agregarProductoDevolver(idx) {
+            const prod = productosVenta[idx];
+            const input = document.getElementById(`devolver-cant-${idx}`);
+            let cantidad = parseInt(input.value, 10);
+            if (isNaN(cantidad) || cantidad < 1) cantidad = 1;
+            if (cantidad > prod.cantidad) cantidad = prod.cantidad;
+
+            // Si ya está en la lista, suma la cantidad (sin pasar el máximo)
+            let existente = productosDevolver.find(p => p.nombre === prod.nombre);
+            if (existente) {
+                let nuevaCantidad = existente.cantidad + cantidad;
+                if (nuevaCantidad > prod.cantidad) nuevaCantidad = prod.cantidad;
+                existente.cantidad = nuevaCantidad;
+            } else {
+                productosDevolver.push({
+                    nombre: prod.nombre,
+                    precio: prod.precio,
+                    cantidad: cantidad
+                });
+            }
+            renderProductosDevolver();
+            calcularReembolso();
+        }
+
+        function eliminarProductoDevolver(nombre) {
+            productosDevolver = productosDevolver.filter(p => p.nombre !== nombre);
+            renderProductosDevolver();
+            calcularReembolso();
+        }
+
+        function renderProductosDevolver() {
+            const lista = document.getElementById('lista-productos-devolver');
+            if (!productosDevolver.length) {
+                lista.innerHTML = '<div style="color: var(--light-gray);">No hay productos seleccionados para devolución</div>';
+                document.getElementById('productos_devolver').value = '';
+                return;
+            }
+            lista.innerHTML = '';
+            productosDevolver.forEach(prod => {
+                const div = document.createElement('div');
+                div.className = 'producto-seleccionado';
+                div.innerHTML = `
+                    <span>${prod.nombre} (${prod.cantidad}) - $${(prod.precio * prod.cantidad).toFixed(2)}</span>
+                    <span class="eliminar-producto-devolucion" onclick="eliminarProductoDevolver('${prod.nombre}')">
+                        <i class="fas fa-times"></i>
+                    </span>
+                `;
+                lista.appendChild(div);
+            });
+            // Guarda en input oculto para el backend
+            document.getElementById('productos_devolver').value = productosDevolver.map(p => `${p.nombre} (${p.cantidad})`).join(', ');
+        }
+
+        function calcularReembolso() {
+            const total = productosDevolver.reduce((sum, p) => sum + (p.precio * p.cantidad), 0);
+            document.getElementById('dinero_reembolsar').value = total.toFixed(2);
+        }
+
+        // Cuando se ingresa el ID de venta, llena la tabla de productos
+        const idVentaInput = document.getElementById('id_venta');
+        if (idVentaInput) {
+            idVentaInput.addEventListener('change', function() {
+                const idVenta = idVentaInput.value.trim();
+                if (!idVenta) return;
+                fetch(`/api/venta/${idVenta}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.error) {
+                            productosVenta = [];
+                            productosDevolver = [];
+                            renderProductosVenta();
+                            renderProductosDevolver();
+                            // NO borres usuario_venta ni fecha_devolucion aquí
+                            showToast('Venta no encontrada');
+                            return;
+                        }
+                        document.getElementById('usuario_venta').value = data.usuario;
+                        document.getElementById('fecha_devolucion').value = data.fecha;
+                        productosVenta = data.productos.map(p => ({
+                            nombre: p.nombre,
+                            cantidad: p.cantidad,
+                            precio: p.precio || 0
+                        }));
+                        renderProductosVenta();
+                        renderProductosDevolver();
+                        calcularReembolso();
+                    })
+                    .catch(() => {
+                        productosVenta = [];
+                        productosDevolver = [];
+                        renderProductosVenta();
+                        renderProductosDevolver();
+                        // NO borres usuario_venta ni fecha_devolucion aquí
+                        showToast('Error al buscar la venta');
+                    });
+            });
+        }
+
+        function showCustomConfirm(msg, onConfirm) {
+            var confirmBox = document.getElementById('customConfirm');
+            var confirmMsg = document.getElementById('customConfirmMsg');
+            var btnOk = document.getElementById('customConfirmOk');
+            var btnCancel = document.getElementById('customConfirmCancel');
+            var backdrop = document.getElementById('customBackdrop');
+            confirmMsg.textContent = msg;
+            confirmBox.style.display = 'flex';
+            backdrop.style.display = 'block';
+
+            // Limpiar eventos anteriores
+            btnOk.onclick = function() {
+                confirmBox.style.display = 'none';
+                backdrop.style.display = 'none';
+                onConfirm();
+            };
+            btnCancel.onclick = function() {
+                confirmBox.style.display = 'none';
+                backdrop.style.display = 'none';
+            };
+        }
+
+        function showToast(msg) {
+            var toast = document.getElementById('toast-notify');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            toast.style.display = 'block';
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(function() {
+                toast.classList.remove('show');
+                setTimeout(() => { toast.style.display = 'none'; }, 300);
+            }, 1600);
+        }
+    </script>
+</head>
+<body>
+    <div class="vendedor-bg"></div>
+    <header class="blur-header vendedor-header">
+        <div class="header-content">
+            <h1 class="logo">SeedHub🌱</h1>
+            <nav class="vendedor-nav">
+                <a href="#" onclick="mostrarFormulario('venta-form', this);" class="nav-link active">Venta</a>
+                <a href="#" onclick="mostrarFormulario('devolucion-form', this);" class="nav-link">Devoluciones</a>
+                <a href="#" onclick="mostrarFormulario('soporte-form', this);" class="nav-link">Soporte</a>
+            </nav>
+            <button class="logout-btn" onclick="cerrarSesion()">
+                <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+            </button>
+        </div>
+    </header>
+
+    <main class="vendedor-main">
+        <!-- Venta en dos columnas -->
+        <section class="form-container gestion-box" id="venta-form" style="display:block;">
+            <div class="gestion-bar-blur mb-3 p-3">
+                <h2 class="gestion-title mb-0">
+                    <i class="fas fa-cash-register me-2" style="margin-right: 12px;"></i>
+                    Registrar Venta
+                </h2>
+            </div>
+            <div class="venta-columns" id="venta-columns">
+                <!-- Columna izquierda: Tabla de productos -->
+                <div class="venta-col venta-col-left">
+                    <h2 class="section-title" id="section-title">Productos Disponibles</h2>
+                    <div class="gestion-bar-blur mb-3 p-3 search-bar-vendedor" id="search-container">
+                        <div class="search-box-vendedor">
+                            <span class="search-icon-vendedor"><i class="fas fa-search"></i></span>
+                            <input type="text" id="searchInput" class="form-control search-input-vendedor"
+                                placeholder="Buscar por ID, nombre o ubicación..." onkeyup="buscarProducto()" />
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-striped table-hover" id="tabla-productos">
+                            <thead>
+                                <tr>
+                                    <th class="sortable">ID <i class="fas fa-sort"></i></th>
+                                    <th class="sortable">Nombre <i class="fas fa-sort"></i></th>
+                                    <th class="sortable">Precio <i class="fas fa-sort"></i></th>
+                                    <th class="sortable">Stock <i class="fas fa-sort"></i></th>
+                                    <th>Ubicación</th>
+                                    <th>Cantidad</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for producto in productos %}
+                                    <tr>
+                                        <td>{{ producto.id_producto }}</td>
+                                        <td>{{ producto.nombre }}</td>
+                                        <td>${{ producto.precio }}</td>
+                                        <td>{{ producto.stock }}</td>
+                                        <td>{{ producto.ubicacion }}</td>
+                                        <td>
+                                            <input type="number" id="cantidad-{{ producto.id_producto }}" name="cantidad-{{ producto.id_producto }}" value="1" min="1" max="{{ producto.stock }}">
+                                        </td>
+                                        <td>
+                                            <button class="action-button" onclick="seleccionarProducto('{{ producto.nombre }}', {{ producto.precio }}, {{ producto.id_producto }}, {{ producto.stock }})">Seleccionar</button>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <!-- Columna derecha: Formulario de venta -->
+                <div class="venta-col venta-col-right">
+                    <div class="venta-card">
+                        <form method="POST" action="{{ url_for('registrar_venta') }}" onsubmit="validarVenta(event)">
+                            <div class="form-group">
+                                <label for="vendedor" class="form-label">Vendedor:</label>
+                                <input type="text" class="form-control" id="vendedor" name="vendedor" value="{{ vendedor_nombre }}" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label for="total" class="form-label">Total:</label>
+                                <input type="number" step="0.01" id="total" name="total" class="form-control" value="0.00" required readonly>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Productos seleccionados:</label>
+                                <div id="lista-productos" class="mb-2">
+                                    <div style="color: var(--light-gray);">No hay productos seleccionados</div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="productos" name="productos" class="form-control" required readonly>
+                            <input type="hidden" id="precios-productos" name="precios_productos">
+                            <input type="hidden" id="cantidades-productos" name="cantidades_productos">
+                            <div class="form-group">
+                                <label for="estado" class="form-label">Estado:</label>
+                                <select id="estado" name="estado" class="form-select">
+                                    <option value="completada">Completada</option>
+                                    <option value="pendiente">Pendiente</option>
+                                </select>
+                            </div>
+                            <!-- Aquí va el nuevo campo -->
+                            <div class="form-group">
+                                <label for="correo_cliente" class="form-label">Correo electrónico del cliente (opcional):</label>
+                                <input type="email" class="form-control" id="correo_cliente" name="correo_cliente" placeholder="cliente@email.com">
+                            </div>
+                            <button type="submit" class="btn btn-primary mt-4">Registrar Venta</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Devolución -->
+        <section class="form-container gestion-box" id="devolucion-form" style="display:none;">
+            <div class="gestion-bar-blur mb-3 p-3">
+                <h2 class="gestion-title mb-0">
+                    <i class="fas fa-undo-alt me-2" style="margin-right: 12px;"></i>
+                    Registrar Devolución
+                </h2>
+            </div>
+            <form method="POST" action="{{ url_for('registrar_devolucion') }}" id="form-devolucion">
+                <div class="form-row form-row-venta-info">
+                    <div class="form-group form-group-idventa">
+                        <label for="id_venta" class="form-label">ID Venta:</label>
+                        <input type="text" class="form-control" id="id_venta" name="id_venta" required>
+                    </div>
+                    <div class="form-group form-group-fecha">
+                        <label for="fecha_devolucion" class="form-label">Fecha de Venta:</label>
+                        <input type="text" class="form-control" id="fecha_devolucion" name="fecha_devolucion" readonly>
+                    </div>
+                    <div class="form-group form-group-usuario">
+                        <label for="usuario_venta" class="form-label">Usuario que realizó la venta:</label>
+                        <input type="text" class="form-control" id="usuario_venta" name="nombre_cliente" readonly>
+                    </div>
+                </div>
+                <div class="devolucion-columns">
+                    <!-- Columna izquierda: Productos de la venta -->
+                    <div class="devolucion-col devolucion-col-left">
+                        <h3 class="section-title" style="font-size:1.1rem;">Productos de la venta</h3>
+                        <div class="table-responsive">
+                            <table class="table table-dark table-striped table-hover" id="tabla-productos-venta">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th>Cantidad</th>
+                                        <th>Precio</th>
+                                        <th>Devolver</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="productos-venta-lista">
+                                    <!-- Se llena dinámicamente -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <!-- Columna derecha: Productos seleccionados para devolución -->
+                    <div class="devolucion-col devolucion-col-right">
+                        <h3 class="section-title" style="font-size:1.1rem;">Productos a devolver</h3>
+                        <div id="lista-productos-devolver">
+                            <div style="color: var(--light-gray);">No hay productos seleccionados para devolución</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="dinero_reembolsar" class="form-label" style="font-weight:700;">Dinero a reembolsar:</label>
+                    <input type="text" class="form-control" id="dinero_reembolsar" name="dinero_reembolsar" value="0.00" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="razon_devolucion" class="form-label">Razón:</label>
+                    <textarea class="form-control" id="razon_devolucion" name="razon_devolucion" rows="3" style="min-height: 80px;" required></textarea>
+                </div>
+                <input type="hidden" id="productos_devolver" name="productos_devolver">
+                <button type="submit" class="btn btn-primary mt-4">Registrar Devolución</button>
+            </form>
+        </section>
+
+        <!-- Soporte Técnico -->
+        <section class="form-container gestion-box" id="soporte-form" style="display:none;">
+            <div class="gestion-bar-blur mb-3 p-3">
+                <h2 class="gestion-title mb-0">
+                    <i class="fas fa-headset me-2" style="margin-right: 12px;"></i>
+                    Soporte Técnico
+                </h2>
+            </div>
+            <form method="POST" action="{{ url_for('registrar_soporte') }}" enctype="multipart/form-data">
+                <div class="form-row form-row-soporte-info">
+                    <div class="form-group form-group-usuario">
+                        <label for="nombre_cliente_soporte" class="form-label">Usuario:</label>
+                        <input type="text" class="form-control" id="nombre_cliente_soporte" name="nombre_cliente" value="{{ vendedor_nombre }}" readonly>
+                    </div>
+                    <div class="form-group form-group-correo">
+                        <label for="correo_electronico" class="form-label">Correo:</label>
+                        <input type="email" class="form-control" id="correo_electronico" name="correo_electronico" value="{{ vendedor_correo }}" readonly>
+                    </div>
+                    <div class="form-group form-group-telefono">
+                        <label for="numero_telefono" class="form-label">Teléfono (opcional):</label>
+                        <input type="text"
+                            class="form-control telefono-input"
+                            id="numero_telefono"
+                            name="numero_telefono"
+                            maxlength="10"
+                            pattern="\d{10}"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            placeholder="10 dígitos"
+                            oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="categoria_problema" class="form-label">Categoría:</label>
+                    <select class="form-control" id="categoria_problema" name="categoria_problema" required>
+                        <option value="">Selecciona una categoría</option>
+                        <option value="Software">Software</option>
+                        <option value="Hardware">Hardware</option>
+                        <option value="Redes">Redes</option>
+                        <option value="Otros">Otros</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="descripcion_problema" class="form-label">Descripción:</label>
+                    <textarea class="form-control" id="descripcion_problema" name="descripcion_problema" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="urgencia" class="form-label">Urgencia:</label>
+                    <select class="form-select" id="urgencia" name="urgencia" required>
+                        <option value="Baja">Baja</option>
+                        <option value="Media">Media</option>
+                        <option value="Alta">Alta</option>
+                        <option value="Crítica">Crítica</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary mt-4">Enviar Soporte</button>
+            </form>
+        </section>
+    </main>
+
+    <!-- Backdrop blur para modal -->
+<div id="customBackdrop" class="custom-blur-backdrop" style="display:none;"></div>
+<!-- Modal de confirmación dark blur -->
+<div id="customConfirm" class="custom-alert-blur" style="display:none; flex-direction: column; align-items: flex-start;">
+    <span id="customConfirmMsg"></span>
+    <div style="width:100%; display:flex; justify-content: flex-end; gap:12px; margin-top:12px;">
+        <button type="button" class="btn-cancel-custom" id="customConfirmCancel">Cancelar</button>
+        <button type="button" class="btn-confirm-custom" id="customConfirmOk">Cerrar Sesión</button>
+    </div>
+</div>
+
+<!-- Toast para notificaciones rápidas -->
+<div id="toast-notify" class="toast-notify" style="display:none;"></div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <script>
+          document.addEventListener('DOMContentLoaded', function() {
+            {% for category, message in messages %}
+              Swal.fire({
+                icon: '{{ 'success' if category == 'success' else 'info' }}',
+                title: '{{ message }}',
+                confirmButtonColor: '#3ddc5a',
+                customClass: {
+                  popup: 'seedhub-dark-blur'
+                }
+              });
+            {% endfor %}
+          });
+        </script>
+      {% endif %}
+    {% endwith %}
+
+</body>
+</html>

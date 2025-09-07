@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>SeedHub - Administración</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles1.css') }}">
+</head>
+<body>
+    <div class="admin-bg"></div>
+    <div class="sticky-topbar">
+        <div class="header-container flex-column align-items-center text-center">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center w-100">
+                <h1 class="mb-2 mb-md-0 mx-auto">SeedHub🌱 - Panel de Administración</h1>
+                <button class="logout-btn ms-md-3 mt-2 mt-md-0" onclick="cerrarSesion()">
+                    <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                </button>
+            </div>
+            <ul class="nav nav-tabs admin-blur-menu justify-content-center mt-3" id="adminTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if tab == 'productos' %}active{% endif %}"
+                            id="productos-tab" data-bs-toggle="tab" data-bs-target="#productos"
+                            type="button" role="tab" aria-controls="productos" aria-selected="true">
+                        Productos
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if tab == 'usuarios' %}active{% endif %}"
+                            id="usuarios-tab" data-bs-toggle="tab" data-bs-target="#usuarios"
+                            type="button" role="tab" aria-controls="usuarios" aria-selected="false">
+                        Usuarios
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if tab == 'ventas' %}active{% endif %}"
+                            id="ventas-tab" data-bs-toggle="tab" data-bs-target="#ventas"
+                            type="button" role="tab" aria-controls="ventas" aria-selected="false">
+                        Ventas
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if tab == 'compras' %}active{% endif %}"
+                            id="compras-tab" data-bs-toggle="tab" data-bs-target="#compras"
+                            type="button" role="tab" aria-controls="compras" aria-selected="false">
+                        Compras
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if tab == 'proveedores' %}active{% endif %}"
+                            id="proveedores-tab" data-bs-toggle="tab" data-bs-target="#proveedores"
+                            type="button" role="tab" aria-controls="proveedores" aria-selected="false">
+                        Proveedores
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if tab == 'soporte' %}active{% endif %}"
+                            id="soporte-tab" data-bs-toggle="tab" data-bs-target="#soporte"
+                            type="button" role="tab" aria-controls="soporte" aria-selected="false">
+                        Soporte Técnico
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if tab == 'devoluciones' %}active{% endif %}"
+                            id="devoluciones-tab" data-bs-toggle="tab" data-bs-target="#devoluciones"
+                            type="button" role="tab" aria-controls="devoluciones" aria-selected="false">
+                        Devoluciones
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="container py-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <script>
+                    document.addEventListener('DOMContentLoaded', function() {
+                        {% for category, message in messages %}
+                            showCustomAlert("{{ message }}");
+                        {% endfor %}
+                    });
+                </script>
+            {% endif %}
+        {% endwith %}
+
+        <div class="tab-content" id="adminTabsContent">
+
+            <!-- Productos -->
+            <div class="tab-pane fade {% if tab == 'productos' %}show active{% endif %}" id="productos" role="tabpanel" aria-labelledby="productos-tab">
+                <div class="gestion-box mb-4">
+                    <div class="gestion-bar-blur d-flex flex-column flex-md-row align-items-center justify-content-between mb-3 p-3">
+                        <div class="d-flex align-items-center mb-2 mb-md-0">
+                            <h5 class="mb-0 me-3 gestion-title">Gestión de Productos</h5>
+                            <button class="btn btn-sm btn-primary ms-2" data-bs-toggle="collapse" data-bs-target="#formProducto">
+                                {{ 'Ocultar formulario' if producto_editar else 'Agregar producto' }}
+                            </button>
+                        </div>
+                        <div class="search-container w-100 w-md-auto ms-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control search-input"
+                                       placeholder="Buscar por ID, nombre o ubicación..."
+                                       onkeyup="buscarEnTabla('productosTable', this.value, [0, 1, 5])">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="collapse {% if producto_editar %}show{% endif %}" id="formProducto">
+                        <form method="POST" action="{{ url_for('guardar_producto') }}" id="formProductoAdmin">
+                            <div class="row mb-3">
+                                <div class="col-md-3">
+                                    <label for="id_producto" class="form-label">ID (opcional)</label>
+                                    <input type="number" class="form-control" id="id_producto" name="id_producto"
+                                           value="{{ producto_editar.id_producto if producto_editar else '' }}"
+                                           min="1" autocomplete="off" placeholder="ID existente o nuevo" inputmode="numeric" style="ime-mode:disabled;">
+                                </div>
+                                <div class="col-md-5">
+                                    <label for="nombre" class="form-label">Nombre del Producto</label>
+                                    <input type="text" class="form-control" id="nombre" name="nombre"
+                                           value="{{ producto_editar.nombre if producto_editar else '' }}" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="stock" class="form-label">Cantidad (Stock)</label>
+                                    <input type="number" class="form-control" id="stock" name="stock"
+                                           value="{{ producto_editar.stock if producto_editar else '' }}" required>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="caducidad" class="form-label">Fecha de Caducidad</label>
+                                    <input type="date" class="form-control" id="caducidad" name="caducidad"
+                                           value="{{ producto_editar.caducidad.strftime('%Y-%m-%d') if producto_editar else '' }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="ubicacion" class="form-label">Ubicación</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">Estante</span>
+                                        <input type="text" class="form-control" id="ubicacion" name="ubicacion"
+                                               value="{{ producto_editar.ubicacion[8:] if producto_editar and producto_editar.ubicacion.startswith('Estante ') else '' }}"
+                                               placeholder="Ej: Estante A1" required>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="precio" class="form-label">Precio ($)</label>
+                                <input type="number" step="0.01" class="form-control" id="precio" name="precio"
+                                       value="{{ producto_editar.precio if producto_editar else '' }}" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                {{ 'Actualizar' if producto_editar else 'Guardar' }}
+                            </button>
+                            {% if producto_editar %}
+                                <a href="{{ url_for('administrador', tab='productos') }}" class="btn btn-secondary">Cancelar</a>
+                            {% endif %}
+                        </form>
+                        <hr>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-striped table-hover" id="productosTable">
+                            <thead>
+                                <tr>
+                                    <th class="sortable" onclick="sortTableGeneral('productosTable', 0, 'number')">ID <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('productosTable', 1, 'string')">Nombre Productos <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('productosTable', 2, 'number')">Precio <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('productosTable', 3, 'number')">Stock <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('productosTable', 4, 'date')">Caducidad <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('productosTable', 5, 'string')">Ubicación <i class="fas fa-sort"></i></th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for producto in productos|sort(attribute='id_producto') %}
+                                <tr class="producto-row" data-producto-id="{{ producto.id_producto }}">
+                                    <td>{{ producto.id_producto }}</td>
+                                    <td>{{ producto.nombre }}</td>
+                                    <td>${{ "%.2f"|format(producto.precio) }}</td>
+                                    <td>{{ producto.stock }}</td>
+                                    <td>{{ producto.caducidad.strftime('%d/%m/%Y') }}</td>
+                                    <td>{{ producto.ubicacion }}</td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-primary btn-editar-producto">Editar</button>
+                                        <form method="POST" action="{{ url_for('eliminar_producto', id_producto=producto.id_producto) }}" style="display: inline;">
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                    onclick="confirmarEliminar(this, '¿Eliminar este producto?')">
+                    Eliminar
+                </button>
+            </form>
+        </td>
+    </tr>
+    <tr class="editar-producto-row" id="editar-producto-{{ producto.id_producto }}" style="display:none;">
+        <td colspan="7">
+            <form method="POST" action="{{ url_for('guardar_producto') }}" class="row g-2 align-items-center">
+                <input type="hidden" name="id_producto_editar" value="{{ producto.id_producto }}">
+                <div class="col-md-3">
+                    <label class="form-label">Nombre</label>
+                    <input type="text" class="form-control" name="nombre" value="{{ producto.nombre }}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Precio</label>
+                    <input type="number" step="0.01" class="form-control" name="precio" value="{{ producto.precio }}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Stock</label>
+                    <input type="number" class="form-control" name="stock" value="{{ producto.stock }}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Caducidad</label>
+                    <input type="date" class="form-control" name="caducidad" value="{{ producto.caducidad.strftime('%Y-%m-%d') }}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Ubicación</label>
+                    <input type="text" class="form-control" name="ubicacion" value="{{ producto.ubicacion }}" required>
+                </div>
+                <div class="col-md-1 d-flex flex-column">
+                    <button type="submit" class="btn btn-success mb-1">Guardar</button>
+                    <button type="button" class="btn btn-secondary" onclick="toggleEditarProducto({{ producto.id_producto }})">Cancelar</button>
+                </div>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Usuarios -->
+            <div class="tab-pane fade {% if tab == 'usuarios' %}show active{% endif %}" id="usuarios" role="tabpanel" aria-labelledby="usuarios-tab">
+                <div class="gestion-box mb-4">
+                    <div class="gestion-bar-blur d-flex flex-column flex-md-row align-items-center justify-content-between mb-3 p-3">
+                        <div class="d-flex align-items-center mb-2 mb-md-0">
+                            <h5 class="mb-0 me-3 gestion-title">Gestión de Usuarios</h5>
+                            <button class="btn btn-sm btn-primary ms-2" data-bs-toggle="collapse" data-bs-target="#formVendedor">
+                                {{ 'Ocultar formulario' if vendedor_editar else 'Agregar usuario' }}
+                            </button>
+                        </div>
+                        <div class="search-container w-100 w-md-auto ms-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control search-input"
+                                       placeholder="Buscar por ID, nombre o correo..."
+                                       onkeyup="buscarEnTabla('usuariosTable', this.value, [0, 1, 2])">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="collapse {% if vendedor_editar %}show{% endif %}" id="formVendedor">
+                        <form method="POST" action="{{ url_for('guardar_vendedor') }}">
+                            {% if vendedor_editar %}
+                                <input type="hidden" name="id_vendedor_editar" value="{{ vendedor_editar.id_vendedor }}">
+                            {% endif %}
+                            <div class="mb-3">
+                                <label for="nombre" class="form-label">Nombre</label>
+                                <input type="text" class="form-control" id="nombre" name="nombre"
+                                       value="{{ vendedor_editar.nombre if vendedor_editar else '' }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="correo" class="form-label">Correo Electrónico</label>
+                                <input type="email" class="form-control" id="correo" name="correo"
+                                       value="{{ vendedor_editar.correo if vendedor_editar else '' }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="contraseña" class="form-label">
+                                    {{ 'Nueva Contraseña' if vendedor_editar else 'Contraseña' }}
+                                </label>
+                                <input type="password" class="form-control" id="contraseña" name="contraseña">
+                            </div>
+                            <div class="mb-3">
+                                <label for="rol" class="form-label">Rol</label>
+                                <select class="form-control" id="rol" name="rol" required style="background:rgba(40,60,40,0.85);color:#e6fbe6;border:1.5px solid #3ddc5a;border-radius:10px;">
+                                    <option value="vendedor" {% if vendedor_editar and vendedor_editar.rol == 'vendedor' %}selected{% endif %}>Vendedor</option>
+                                    <option value="admin" {% if vendedor_editar and vendedor_editar.rol == 'admin' %}selected{% endif %}>Administrador</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                {{ 'Actualizar' if vendedor_editar else 'Guardar' }}
+                            </button>
+                            {% if vendedor_editar %}
+                                <a href="{{ url_for('administrador', tab='usuarios') }}" class="btn btn-secondary">Cancelar</a>
+                            {% endif %}
+                        </form>
+                        <hr>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-striped table-hover" id="usuariosTable">
+                            <thead>
+                                <tr>
+                                    <th class="sortable" onclick="sortTableGeneral('usuariosTable', 0, 'number')">ID <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('usuariosTable', 1, 'string')">Usuario <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('usuariosTable', 2, 'string')">Correo <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('usuariosTable', 3, 'string')">Tipo <i class="fas fa-sort"></i></th> <!-- NUEVA COLUMNA -->
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for vendedor in vendedores|sort(attribute='id_vendedor') %}
+                                <tr>
+                                    <td>{{ vendedor.id_vendedor }}</td>
+                                    <td>{{ vendedor.nombre }}</td>
+                                    <td>{{ vendedor.correo }}</td>
+                                    <td>
+                                        {% if vendedor.rol == 'admin' %}
+                                            <span class="badge bg-success" style="background:rgba(61,220,90,0.18);color:#3ddc5a;font-weight:600;">Administrador</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary" style="background:rgba(40,60,40,0.85);color:#e6fbe6;font-weight:600;">Vendedor</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('administrador', tab='usuarios', editar_vendedor=vendedor.id_vendedor) }}"
+                                           class="btn btn-sm btn-outline-primary">Editar</a>
+                                        <form method="POST" action="{{ url_for('eliminar_vendedor', id_vendedor=vendedor.id_vendedor) }}" style="display: inline;">
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+        onclick="confirmarEliminar(this, '¿Eliminar este usuario?')">
+        Eliminar
+    </button>
+</form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ventas -->
+            <div class="tab-pane fade {% if tab == 'ventas' %}show active{% endif %}" id="ventas" role="tabpanel" aria-labelledby="ventas-tab">
+                <div class="gestion-box mb-4">
+                    <div class="gestion-bar-blur d-flex flex-column flex-md-row align-items-center justify-content-between mb-3 p-3">
+                        <div class="d-flex align-items-center mb-2 mb-md-0">
+                            <h5 class="mb-0 gestion-title">Reporte de Ventas</h5>
+                        </div>
+                        <div class="search-container w-100 w-md-auto ms-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control search-input"
+                                       placeholder="Buscar por ID, vendedor o estado..."
+                                       onkeyup="buscarEnTabla('ventasTable', this.value, [0, 1, 5])">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-striped table-hover" id="ventasTable">
+                            <thead>
+                                <tr>
+                                    <th class="sortable" onclick="sortTableGeneral('ventasTable', 0, 'number')">ID <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('ventasTable', 1, 'string')">Vendedor <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('ventasTable', 2, 'datehour')">Fecha de Venta <i class="fas fa-sort"></i></th>
+                                    <th>Productos</th>
+                                    <th class="sortable" onclick="sortTableGeneral('ventasTable', 4, 'number')">Total <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('ventasTable', 5, 'string')">Estado <i class="fas fa-sort"></i></th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for venta in ultimas_ventas|sort(attribute='id_venta') %}
+                                <tr>
+                                    <td>{{ venta.id_venta }}</td>
+                                    <td>{{ venta.vendedor }}</td>
+                                    <td>{{ venta.fechayhora.strftime('%d/%m/%Y %H:%M') }}</td>
+                                    <td>{{ venta.productos }}</td>
+                                    <td>${{ "%.2f"|format(venta.total) }}</td>
+                                    <td>{{ venta.estado }}</td>
+                                    <td>
+                                        <!-- Botón para ver/imprimir ticket -->
+                                        <a href="{{ url_for('simulacion_ticket', venta_id=venta.id_venta) }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Ver/Imprimir Ticket">
+                                            <i class="fas fa-receipt"></i>
+                                        </a>
+                                        {% if venta.estado == 'pendiente' %}
+                                            <form method="POST" action="{{ url_for('cancelar_venta', id_venta=venta.id_venta) }}" style="display:inline;">
+                                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                                    onclick="confirmarEliminar(this, '¿Cancelar esta venta?', 'Confirmar')">
+                                                    Cancelar
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ url_for('completar_venta', id_venta=venta.id_venta) }}" style="display:inline;">
+                                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                                    onclick="confirmarEliminar(this, '¿Completar esta venta?')">
+                                                    Completar
+                                                </button>
+                                            </form>
+                                        {% elif venta.estado == 'completada' %}
+                                            <form method="POST" action="{{ url_for('cancelar_venta', id_venta=venta.id_venta) }}" style="display:inline;">
+                                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                                    onclick="confirmarEliminar(this, '¿Cancelar esta venta?')">
+                                                    Cancelar Venta
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compras -->
+            <div class="tab-pane fade {% if tab == 'compras' %}show active{% endif %}" id="compras" role="tabpanel" aria-labelledby="compras-tab">
+                <div class="gestion-box mb-4">
+                    <div class="gestion-bar-blur d-flex flex-column flex-md-row align-items-center justify-content-between mb-3 p-3">
+                        <div class="d-flex align-items-center mb-2 mb-md-0">
+                            <h5 class="mb-0 gestion-title">Gestión de Compras</h5>
+                            <button class="btn btn-sm btn-primary ms-2" data-bs-toggle="collapse" data-bs-target="#formCompra">
+                                {{ 'Ocultar formulario' if compra_editar else 'Agregar compra' }}
+                            </button>
+                        </div>
+                        <div class="search-container w-100 w-md-auto ms-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control search-input"
+                                       placeholder="Buscar por ID, producto o proveedor..."
+                                       onkeyup="buscarEnTabla('comprasTable', this.value, [0, 1, 2])">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="collapse {% if compra_editar %}show{% endif %}" id="formCompra">
+                        <form method="POST" action="{{ url_for('guardar_compra') }}">
+                            <!-- Solo incluir este campo si estás editando -->
+                            {% if compra_editar %}
+                                <input type="hidden" name="id_compra_editar" value="{{ compra_editar.id }}">
+                            {% endif %}
+                            <div class="row mb-3">
+                                <div class="col-md-3">
+                                    <label for="id_producto_compra" class="form-label">ID Producto</label>
+                                    <input type="number" class="form-control" id="id_producto_compra" name="id_producto_compra" placeholder="ID del producto">
+                                </div>
+                                <div class="col-md-5">
+                                    <label for="producto_compra" class="form-label">Producto</label>
+                                    <input type="text" class="form-control" id="producto_compra" name="producto"
+                                           value="{{ compra_editar.producto if compra_editar else '' }}" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="proveedor" class="form-label">Proveedor</label>
+                                    <select class="form-control" id="proveedor" name="proveedor" required>
+                                        <option value="">Selecciona un proveedor...</option>
+                                        {% for proveedor in proveedores %}
+                                            <option value="{{ proveedor.nombre }}"
+                                                {% if compra_editar and compra_editar.proveedor == proveedor.nombre %}selected{% endif %}>
+                                                {{ proveedor.nombre }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="cantidad" class="form-label">Cantidad</label>
+                                    <input type="number" class="form-control" id="cantidad" name="cantidad"
+                                           value="{{ compra_editar.cantidad if compra_editar else '' }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="precio_compra" class="form-label">Precio Unitario</label>
+                                    <input type="number" step="0.01" class="form-control" id="precio_compra" name="precio"
+                                           value="{{ compra_editar.precio if compra_editar else '' }}" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                {{ 'Actualizar' if compra_editar else 'Guardar' }}
+                            </button>
+                            {% if compra_editar %}
+                                <a href="{{ url_for('administrador', tab='compras') }}" class="btn btn-secondary">Cancelar</a>
+                            {% endif %}
+                        </form>
+                        <hr>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-striped table-hover" id="comprasTable">
+                            <thead>
+                                <tr>
+                                    <th class="sortable" onclick="sortTableGeneral('comprasTable', 0, 'number')">ID <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('comprasTable', 1, 'string')">Producto <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('comprasTable', 2, 'string')">Proveedor <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('comprasTable', 3, 'number')">Cantidad <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('comprasTable', 4, 'number')">Precio Unitario <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('comprasTable', 5, 'number')">Total <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('comprasTable', 6, 'datehour')">Fecha de Compra <i class="fas fa-sort"></i></th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for compra in compras|sort(attribute='id') %}
+                                <tr class="compra-row" data-compra-id="{{ compra.id }}">
+                                    <td>{{ compra.id }}</td>
+                                    <td>{{ compra.producto }}</td>
+                                    <td>{{ compra.proveedor }}</td>
+                                    <td>{{ compra.cantidad }}</td>
+                                    <td>${{ "%.2f"|format(compra.precio) }}</td>
+                                    <td>${{ "%.2f"|format(compra.total) }}</td>
+                                    <td>{{ compra.fecha_compra.strftime('%d/%m/%Y %H:%M') }}</td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-primary btn-editar-compra">Editar</button>
+                                        <form method="POST" action="{{ url_for('eliminar_compra', id_compra=compra.id) }}" style="display: inline;">
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                    onclick="confirmarEliminar(this, '¿Eliminar esta compra?')">
+                    Eliminar
+                </button>
+            </form>
+        </td>
+    </tr>
+    <tr class="editar-compra-row" id="editar-compra-{{ compra.id }}" style="display:none;">
+        <td colspan="8">
+            <form method="POST" action="{{ url_for('guardar_compra') }}" class="row g-2 align-items-center">
+                <input type="hidden" name="id_compra_editar" value="{{ compra.id }}">
+                <div class="col-md-3">
+                    <label class="form-label">Producto</label>
+                    <input type="text" class="form-control" name="producto" value="{{ compra.producto }}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Proveedor</label>
+                    <input type="text" class="form-control" name="proveedor" value="{{ compra.proveedor }}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Cantidad</label>
+                    <input type="number" class="form-control" name="cantidad" value="{{ compra.cantidad }}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Precio Unitario</label>
+                    <input type="number" step="0.01" class="form-control" name="precio" value="{{ compra.precio }}" required>
+                </div>
+                <div class="col-md-2 d-flex flex-column">
+                    <button type="submit" class="btn btn-success mb-1">Guardar</button>
+                    <button type="button" class="btn btn-secondary" onclick="toggleEditarCompra({{ compra.id }})">Cancelar</button>
+                </div>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Proveedores -->
+            <div class="tab-pane fade {% if tab == 'proveedores' %}show active{% endif %}" id="proveedores" role="tabpanel" aria-labelledby="proveedores-tab">
+                <div class="gestion-box mb-4">
+                    <div class="gestion-bar-blur d-flex flex-column flex-md-row align-items-center justify-content-between mb-3 p-3">
+                        <div class="d-flex align-items-center mb-2 mb-md-0">
+                            <h5 class="mb-0 me-3 gestion-title">Gestión de Proveedores</h5>
+                            <button class="btn btn-sm btn-primary ms-2" data-bs-toggle="collapse" data-bs-target="#formProveedor">
+                                {{ 'Ocultar formulario' if proveedor_editar else 'Agregar proveedor' }}
+                            </button>
+                        </div>
+                        <div class="search-container w-100 w-md-auto ms-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control search-input"
+                                       placeholder="Buscar por ID, nombre o empresa..."
+                                       onkeyup="buscarEnTabla('proveedoresTable', this.value, [0, 1, 3])">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="collapse {% if proveedor_editar %}show{% endif %}" id="formProveedor">
+                        <form method="POST" action="{{ url_for('guardar_proveedor') }}">
+                            {% if proveedor_editar %}
+                                <input type="hidden" name="id_proveedor_editar" value="{{ proveedor_editar.id_proveedor }}">
+                            {% endif %}
+                            <div class="mb-3">
+                                <label for="nombre" class="form-label">Nombre</label>
+                                <input type="text" class="form-control" id="nombre" name="nombre" value="{{ proveedor_editar.nombre if proveedor_editar else '' }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="telefono" class="form-label">Teléfono</label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="telefono"
+                                       name="telefono"
+                                       maxlength="10"
+                                       pattern="\d{10}"
+                                       inputmode="numeric"
+                                       autocomplete="off"
+                                       placeholder="10 dígitos"
+                                       value="{{ proveedor_editar.telefono if proveedor_editar else '' }}"
+                                       oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)"
+                                       required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="empresa" class="form-label">Empresa</label>
+                                <input type="text" class="form-control" id="empresa" name="empresa" value="{{ proveedor_editar.empresa if proveedor_editar else '' }}" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                {{ 'Actualizar' if proveedor_editar else 'Guardar' }}
+                            </button>
+                            {% if proveedor_editar %}
+                                <a href="{{ url_for('administrador', tab='proveedores') }}" class="btn btn-secondary">Cancelar</a>
+                            {% endif %}
+                        </form>
+                        <hr>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-striped table-hover" id="proveedoresTable">
+                            <thead>
+                                <tr>
+                                    <th class="sortable" onclick="sortTableGeneral('proveedoresTable', 0, 'number')">ID <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('proveedoresTable', 1, 'string')">Nombre Proveedor <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('proveedoresTable', 2, 'string')">Teléfono <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('proveedoresTable', 3, 'string')">Empresa <i class="fas fa-sort"></i></th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for proveedor in proveedores|sort(attribute='id_proveedor') %}
+                                <tr>
+                                    <td>{{ proveedor.id_proveedor }}</td>
+                                    <td>{{ proveedor.nombre }}</td>
+                                    <td>{{ proveedor.telefono }}</td>
+                                    <td>{{ proveedor.empresa }}</td>
+                                    <td>
+                                        <a href="{{ url_for('administrador', tab='proveedores', editar_proveedor=proveedor.id_proveedor) }}" class="btn btn-sm btn-outline-primary">Editar</a>
+                                        <form method="POST" action="{{ url_for('eliminar_proveedor', id_proveedor=proveedor.id_proveedor) }}" style="display: inline;">
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+        onclick="confirmarEliminar(this, '¿Eliminar este proveedor?')">
+        Eliminar
+    </button>
+</form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Soporte Técnico -->
+            <div class="tab-pane fade {% if tab == 'soporte' %}show active{% endif %}" id="soporte" role="tabpanel" aria-labelledby="soporte-tab">
+                <div class="gestion-box mb-4">
+                    <div class="gestion-bar-blur d-flex flex-column flex-md-row align-items-center justify-content-between mb-3 p-3">
+                        <div class="d-flex align-items-center mb-2 mb-md-0">
+                            <h5 class="mb-0 gestion-title">Soporte Técnico</h5>
+                        </div>
+                        <div class="search-container w-100 w-md-auto ms-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control search-input"
+                                       placeholder="Buscar por ID, cliente o categoría..."
+                                       onkeyup="buscarEnTabla('soporteTable', this.value, [0, 1, 5])">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-striped table-hover" id="soporteTable">
+                            <thead>
+                                <tr>
+                                    <th class="sortable" onclick="sortTableGeneral('soporteTable', 0, 'number')">ID <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('soporteTable', 1, 'string')">Nombre Cliente <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('soporteTable', 2, 'string')">Correo <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('soporteTable', 3, 'string')">Número Teléfono <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('soporteTable', 5, 'string')">Categoría Problema <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('soporteTable', 6, 'string')">Urgencia <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('soporteTable', 7, 'datehour')">Fecha Registro <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('soporteTable', 8, 'string')">Estado <i class="fas fa-sort"></i></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for soporte in soporte_tecnico|sort(attribute='id_soporte') %}
+                                <tr class="soporte-row" style="cursor:pointer;" data-soporte-id="{{ soporte.id_soporte }}">
+                                    <td>{{ soporte.id_soporte }}</td>
+                                    <td>{{ soporte.nombre_cliente }}</td>
+                                    <td>{{ soporte.correo_electronico }}</td>
+                                    <td>{{ soporte.numero_telefono }}</td>
+                                    <td>{{ soporte.categoria_problema }}</td>
+                                    <td>{{ soporte.urgencia }}</td>
+                                    <td>{{ soporte.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('cambiar_estado_soporte', id_soporte=soporte.id_soporte) }}" style="display:inline;">
+                                            <select name="nuevo_estado" class="form-select form-select-sm" style="width:auto; display:inline;"
+                                                    onchange="this.form.submit()">
+                                                {% for estado_opcion in ['Pendiente', 'En Proceso', 'Resuelto', 'Cerrado'] %}
+                                                    <option value="{{ estado_opcion }}" {% if soporte.estado == estado_opcion %}selected{% endif %}>
+                                                        {{ estado_opcion }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr class="descripcion-row" id="desc-{{ soporte.id_soporte }}" style="display:none;">
+                                    <td colspan="9">
+                                        <div class="card card-body bg-dark text-light">
+                                            <strong>Descripción del problema:</strong><br>
+                                            {{ soporte.descripcion_problema }}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Devoluciones -->
+            <div class="tab-pane fade {% if tab == 'devoluciones' %}show active{% endif %}" id="devoluciones" role="tabpanel" aria-labelledby="devoluciones-tab">
+                <div class="gestion-box mb-4">
+                    <div class="gestion-bar-blur d-flex flex-column flex-md-row align-items-center justify-content-between mb-3 p-3">
+                        <div class="d-flex align-items-center mb-2 mb-md-0">
+                            <h5 class="mb-0 gestion-title">Devoluciones</h5>
+                        </div>
+                        <div class="search-container w-100 w-md-auto ms-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control search-input"
+                                       placeholder="Buscar por ID, cliente o producto..."
+                                       onkeyup="buscarEnTabla('devolucionesTable', this.value, [0, 2, 3])">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-striped table-hover" id="devolucionesTable">
+                            <thead>
+                                <tr>
+                                    <th class="sortable" onclick="sortTableGeneral('devolucionesTable', 0, 'number')">ID Devolución <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('devolucionesTable', 1, 'number')">ID Venta <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('devolucionesTable', 2, 'string')">Nombre Cliente <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('devolucionesTable', 3, 'string')">Producto Devuelto <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('devolucionesTable', 4, 'number')">Cantidad Devuelta <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('devolucionesTable', 5, 'string')">Razón Devolución <i class="fas fa-sort"></i></th>
+                                    <th class="sortable" onclick="sortTableGeneral('devolucionesTable', 6, 'date')">Fecha Devolución <i class="fas fa-sort"></i></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for devolucion in devoluciones|sort(attribute='id_devolucion') %}
+                                <tr class="devolucion-row" style="cursor:pointer;" data-devolucion-id="{{ devolucion.id_devolucion }}">
+                                    <td>{{ devolucion.id_devolucion }}</td>
+                                    <td>{{ devolucion.id_venta }}</td>
+                                    <td>{{ devolucion.nombre_cliente }}</td>
+                                    <td>{{ devolucion.producto_devuelto }}</td>
+                                    <td>{{ devolucion.cantidad_devuelta }}</td>
+                                    <td><!-- Razón ya no va aquí --></td>
+                                    <td>{{ devolucion.fecha_devolucion.strftime('%d/%m/%Y') }}</td>
+                                </tr>
+                                <tr class="razon-row" id="razon-{{ devolucion.id_devolucion }}" style="display:none;">
+                                    <td colspan="7">
+                                        <div class="card card-body bg-dark text-light">
+                                            <strong>Razón de devolución:</strong><br>
+                                            {{ devolucion.razon_devolucion }}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <!-- Alerta flotante dark blur -->
+    <div id="customAlert" class="custom-alert-blur" style="display:none;">
+        <span id="customAlertMsg"></span>
+        <button type="button" class="close-alert" onclick="document.getElementById('customAlert').style.display='none';">&times;</button>
+    </div>
+
+    <!-- Modal de confirmación dark blur -->
+    <div id="customConfirm" class="custom-alert-blur" style="display:none; flex-direction: column; align-items: flex-start;">
+        <span id="customConfirmMsg"></span>
+        <div style="width:100%; display:flex; justify-content: flex-end; gap:12px; margin-top:12px;">
+            <button type="button" class="btn-cancel-custom" id="customConfirmCancel">Cancelar</button>
+            <button type="button" class="btn-confirm-custom" id="customConfirmOk"></button>
+        </div>
+    </div>
+
+    <!-- Backdrop blur para modal -->
+    <div id="customBackdrop" class="custom-blur-backdrop" style="display:none;"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Función genérica para buscar en cualquier tabla
+        function buscarEnTabla(tableId, searchText, columnsToSearch) {
+            const input = searchText.toLowerCase();
+            const table = document.getElementById(tableId);
+            const rows = table.getElementsByTagName('tr');
+            for (let i = 1; i < rows.length; i++) { // Empezar desde 1 para omitir el encabezado
+                const cells = rows[i].getElementsByTagName('td');
+                let found = false;
+                for (let j = 0; j < columnsToSearch.length; j++) {
+                    const colIndex = columnsToSearch[j];
+                    if (cells[colIndex]) {
+                        const cellText = cells[colIndex].textContent.toLowerCase();
+                        if (cellText.includes(input)) {
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                rows[i].style.display = found ? '' : 'none';
+            }
+            // Oculta todas las filas de descripción/razón al buscar
+            if (tableId === 'soporteTable') {
+                document.querySelectorAll('.descripcion-row').forEach(r => r.style.display = 'none');
+            }
+            if (tableId === 'devolucionesTable') {
+                document.querySelectorAll('.razon-row').forEach(r => r.style.display = 'none');
+            }
+        }
+
+        // --- ORDENAMIENTO GENERAL ---
+        // type: 'number', 'string', 'date', 'datehour'
+        function sortTableGeneral(tableId, columnIndex, type) {
+            const table = document.getElementById(tableId);
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            let currentOrder = table.getAttribute('data-sort-order-' + columnIndex) || 'asc';
+            let newOrder = currentOrder === 'asc' ? 'desc' : 'asc';
+            // Resetear todos los encabezados
+            table.querySelectorAll('th.sortable').forEach((th, idx) => {
+                th.classList.remove('sort-asc', 'sort-desc');
+                const icon = th.querySelector('i');
+                if (icon) icon.className = 'fas fa-sort';
+                table.removeAttribute('data-sort-order-' + idx);
+            });
+            // Marcar el actual
+            const th = table.querySelectorAll('th.sortable')[columnIndex];
+            if (th) {
+                th.classList.add(newOrder === 'asc' ? 'sort-asc' : 'sort-desc');
+                const icon = th.querySelector('i');
+                if (icon) icon.className = newOrder === 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down';
+            }
+            table.setAttribute('data-sort-order-' + columnIndex, newOrder);
+
+            rows.sort((a, b) => {
+                let aValue = a.cells[columnIndex].textContent.trim();
+                let bValue = b.cells[columnIndex].textContent.trim();
+                if (type === 'number') {
+                    aValue = parseFloat(aValue.replace('$', '').replace(',', '')) || 0;
+                    bValue = parseFloat(bValue.replace('$', '').replace(',', '')) || 0;
+                } else if (type === 'date') {
+                    // dd/mm/yyyy
+                    const aParts = aValue.split('/');
+                    const bParts = bValue.split('/');
+                    aValue = new Date(`${aParts[2]}-${aParts[1]}-${aParts[0]}`);
+                    bValue = new Date(`${bParts[2]}-${bParts[1]}-${bParts[0]}`);
+                } else if (type === 'datehour') {
+                    // dd/mm/yyyy hh:mm
+                    const aMatch = aValue.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/);
+                    const bMatch = bValue.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/);
+                    if (aMatch && bMatch) {
+                        aValue = new Date(`${aMatch[3]}-${aMatch[2]}-${aMatch[1]}T${aMatch[4]}:${aMatch[5]}`);
+                        bValue = new Date(`${bMatch[3]}-${bMatch[2]}-${bMatch[1]}T${bMatch[4]}:${bMatch[5]}`);
+                    } else {
+                        aValue = new Date(aValue);
+                        bValue = new Date(bValue);
+                    }
+                } else {
+                    aValue = aValue.toLowerCase();
+                    bValue = bValue.toLowerCase();
+                }
+                if (aValue < bValue) return newOrder === 'asc' ? -1 : 1;
+                if (aValue > bValue) return newOrder === 'asc' ? 1 : -1;
+                return 0;
+            });
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        // Activar el tab correspondiente al recargar
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tab = urlParams.get('tab');
+            if (tab) {
+                const tabElement = document.querySelector(`.nav-link[data-bs-target="#${tab}"]`);
+                if (tabElement) {
+                    new bootstrap.Tab(tabElement).show();
+                }
+            }
+            resaltarBajoStock();
+        });
+
+        // Resalta bajo stock en productos
+        function resaltarBajoStock() {
+            const table = document.getElementById('productosTable');
+            if (!table) return;
+            const rows = table.querySelectorAll('tbody tr');
+            const umbralBajoStock = 5;
+            rows.forEach(row => {
+                const stock = parseInt(row.cells[3].textContent);
+                if (stock <= umbralBajoStock) {
+                    row.cells[3].classList.add('stock-warning');
+                } else {
+                    row.cells[3].classList.remove('stock-warning');
+                }
+            });
+        }
+
+        // Función para cerrar sesión de forma segura
+        function cerrarSesion() {
+            showCustomConfirm('¿Estás seguro que deseas cerrar sesión?', function() {
+                fetch('/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                })
+                .then(() => {
+                    showCustomAlert('¡Sesión cerrada correctamente!');
+                    setTimeout(() => {
+                        window.location.replace('/inicio');
+                    }, 1200);
+                })
+                .catch(error => {
+                    showCustomAlert('Error al cerrar sesión');
+                    setTimeout(() => {
+                        window.location.replace('/inicio');
+                    }, 1200);
+                });
+            }, "Cerrar Sesión");
+        }
+
+        // --- Autocompletar producto por ID ---
+        const productosData = [
+            {% for producto in productos %}
+            {
+                id: {{ producto.id_producto }},
+                nombre: {{ producto.nombre|tojson }},
+                precio: {{ producto.precio|tojson }},
+                ubicacion: {{ producto.ubicacion|tojson }},
+                caducidad: {{ producto.caducidad.strftime('%Y-%m-%d')|tojson if producto.caducidad else 'null' }}
+            },
+            {% endfor %}
+        ];
+
+        document.getElementById('id_producto').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const id = parseInt(this.value);
+                const prod = productosData.find(p => p.id === id);
+                if (prod) {
+                    document.getElementById('nombre').value = prod.nombre;
+                    document.getElementById('precio').value = prod.precio;
+                    document.getElementById('ubicacion').value = prod.ubicacion.replace(/^Estante\s*/i, '');
+                    document.getElementById('caducidad').value = prod.caducidad || '';
+                }
+            }
+        });
+
+        // Autoincrementar ID si está vacío al enfocar nombre
+        document.getElementById('nombre').addEventListener('focus', function() {
+            const idInput = document.getElementById('id_producto');
+            if (!idInput.value) {
+                const maxId = productosData.length > 0 ? Math.max(...productosData.map(p => p.id)) : 0;
+                idInput.value = maxId + 1;
+            }
+        });
+
+        // Al enviar el formulario, anteponer "Estante " a la ubicación si no lo tiene
+        document.getElementById('formProductoAdmin').addEventListener('submit', function(e) {
+            const ubicacionInput = document.getElementById('ubicacion');
+            if (ubicacionInput.value && !ubicacionInput.value.trim().toLowerCase().startsWith('estante')) {
+                ubicacionInput.value = 'Estante ' + ubicacionInput.value.trim();
+            }
+        });
+
+        // --- Datos de productos para autocompletar en compras ---
+        const productosCompraData = [
+            {% for producto in productos %}
+            {
+                id: {{ producto.id_producto }},
+                nombre: {{ producto.nombre|tojson }},
+                precio: {{ producto.precio|tojson }}
+            },
+            {% endfor %}
+        ];
+
+        // Autocompletar nombre y precio en compras por ID
+        document.getElementById('id_producto_compra').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const id = parseInt(this.value);
+                const prod = productosCompraData.find(p => p.id === id);
+                if (prod) {
+                    document.getElementById('producto_compra').value = prod.nombre;
+                    document.getElementById('precio_compra').value = prod.precio;
+                    // Busca el último proveedor usado para este producto
+                    const compra = comprasData.find(c => c.producto === prod.nombre);
+                    if (compra) {
+                        document.getElementById('proveedor').value = compra.proveedor;
+                    }
+                }
+            }
+        });
+
+        // --- Datos de compras previas para autocompletar proveedor ---
+        const comprasData = [
+            {% for compra in compras %}
+            {
+                id: {{ compra.id }},
+                producto: {{ compra.producto|tojson }},
+                proveedor: {{ compra.proveedor|tojson }},
+                precio: {{ compra.precio|tojson }}
+            },
+            {% endfor %}
+        ];
+
+        // Autocompletar nombre, precio y proveedor en compras por ID
+        document.getElementById('id_producto_compra').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const id = parseInt(this.value);
+                const prod = productosCompraData.find(p => p.id === id);
+                if (prod) {
+                    document.getElementById('producto_compra').value = prod.nombre;
+                    document.getElementById('precio_compra').value = prod.precio;
+                    // Busca el último proveedor usado para este producto
+                    const compra = comprasData.find(c => c.producto === prod.nombre);
+                    if (compra) {
+                        document.getElementById('proveedor').value = compra.proveedor;
+                    }
+                }
+            }
+        });
+
+        // Mostrar/ocultar menú de edición de producto
+        document.querySelectorAll('.btn-editar-producto').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const row = btn.closest('.producto-row');
+                const id = row.getAttribute('data-producto-id');
+                toggleEditarProducto(id);
+            });
+        });
+
+        function toggleEditarProducto(id) {
+            document.querySelectorAll('.editar-producto-row').forEach(r => {
+                if (r.id === 'editar-producto-' + id) {
+                    r.style.display = (r.style.display === 'none' || r.style.display === '') ? 'table-row' : 'none';
+                } else {
+                    r.style.display = 'none';
+                }
+            });
+        }
+
+        // Mostrar/ocultar menú de edición de compra
+        document.querySelectorAll('.btn-editar-compra').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const row = btn.closest('.compra-row');
+                const id = row.getAttribute('data-compra-id');
+                toggleEditarCompra(id);
+            });
+        });
+
+        function toggleEditarCompra(id) {
+            document.querySelectorAll('.editar-compra-row').forEach(r => {
+                if (r.id === 'editar-compra-' + id) {
+                    r.style.display = (r.style.display === 'none' || r.style.display === '') ? 'table-row' : 'none';
+                } else {
+                    r.style.display = 'none';
+                }
+            });
+        }
+
+        document.querySelectorAll('.soporte-row').forEach(row => {
+            row.addEventListener('click', function() {
+                const soporteId = this.getAttribute('data-soporte-id');
+                const descRow = document.getElementById('desc-' + soporteId);
+
+                // Oculta todas las descripciones excepto la seleccionada
+                document.querySelectorAll('.descripcion-row').forEach(r => {
+                    if (r !== descRow) {
+                        r.style.display = 'none';
+                    }
+                });
+
+                // Toggle simple sin animación
+                if (descRow.style.display === '' || descRow.style.display === 'table-row') {
+                    descRow.style.display = 'none';
+                } else {
+                    descRow.style.display = '';
+                }
+            });
+        });
+
+        // Inicializa todas las filas ocultas
+        document.querySelectorAll('.descripcion-row').forEach(r => {
+            r.style.display = 'none';
+        });
+
+        document.querySelectorAll('.devolucion-row').forEach(row => {
+            row.addEventListener('click', function() {
+                const devolucionId = this.getAttribute('data-devolucion-id');
+                const razonRow = document.getElementById('razon-' + devolucionId);
+
+                // Oculta todas las razones excepto la seleccionada
+                document.querySelectorAll('.razon-row').forEach(r => {
+                    if (r !== razonRow) {
+                        r.style.display = 'none';
+                    }
+                });
+
+                // Toggle simple sin animación
+                if (razonRow.style.display === '' || razonRow.style.display === 'table-row') {
+                    razonRow.style.display = 'none';
+                } else {
+                    razonRow.style.display = '';
+                }
+            });
+        });
+
+        // Inicializa todas las filas de razón ocultas
+        document.querySelectorAll('.razon-row').forEach(r => {
+            r.style.display = 'none';
+        });
+
+        function showCustomAlert(msg) {
+            var alertBox = document.getElementById('customAlert');
+            var alertMsg = document.getElementById('customAlertMsg');
+            alertMsg.innerHTML = msg;
+            alertBox.style.display = 'flex';
+            setTimeout(function() {
+                alertBox.style.display = 'none';
+            }, 4000);
+        }
+
+        // Función para mostrar el modal de confirmación
+        function showCustomConfirm(msg, onConfirm, confirmText = "Confirmar") {
+            var confirmBox = document.getElementById('customConfirm');
+            var confirmMsg = document.getElementById('customConfirmMsg');
+            var btnOk = document.getElementById('customConfirmOk');
+            var btnCancel = document.getElementById('customConfirmCancel');
+            var backdrop = document.getElementById('customBackdrop');
+            confirmMsg.textContent = msg;
+            btnOk.textContent = confirmText; // <-- Aquí se actualiza el texto
+            confirmBox.style.display = 'flex';
+            backdrop.style.display = 'block';
+
+            // Limpiar eventos anteriores
+            btnOk.onclick = function() {
+                confirmBox.style.display = 'none';
+                backdrop.style.display = 'none';
+                onConfirm();
+            };
+            btnCancel.onclick = function() {
+                confirmBox.style.display = 'none';
+                backdrop.style.display = 'none';
+            };
+        }
+
+        function confirmarEliminar(btn, mensaje, confirmText = "Confirmar") {
+            showCustomConfirm(mensaje, function() {
+                let form = btn.closest('form');
+                if (form) form.submit();
+            }, confirmText);
+        }
+    </script>
+</body>
+</html>

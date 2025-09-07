@@ -1,0 +1,555 @@
+body {
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    font-family: 'Roboto', 'Montserrat', Arial, sans-serif;
+    background: url('../img/admin.jpg') no-repeat center center fixed;
+    background-size: cover;
+    position: relative;
+}
+
+.admin-bg {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(18, 22, 20, 0.55);
+    z-index: 0;
+    pointer-events: none;
+}
+
+.container {
+    position: relative;
+    z-index: 1;
+}
+
+.header-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+.header-container h1 {
+    color: #3ddc5a;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-shadow: 0 2px 8px rgba(61,220,90,0.08);
+    font-size: 2rem;
+}
+
+.logout-btn {
+    background: linear-gradient(90deg, #236d2c 0%, #3ddc5a 100%);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 22px;
+    font-size: 1.08rem;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 2px 12px 0 rgba(61,220,90,0.10);
+    transition: background 0.18s, transform 0.18s;
+}
+.logout-btn:hover {
+    background: linear-gradient(90deg, #3ddc5a 0%, #236d2c 100%);
+    color: #181a1b;
+    transform: translateY(-2px) scale(1.03);
+}
+
+/* Barra superior más translúcida */
+.sticky-topbar {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 100;
+    background: rgba(18, 22, 20, 0.35); /* antes 0.85 */
+    backdrop-filter: blur(10px) saturate(120%);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    box-shadow: 0 2px 16px 0 rgba(0,0,0,0.18);
+    padding: 18px 4vw 12px 4vw;
+    margin-bottom: 0;
+    border-bottom: none !important;
+}
+
+/* Barra de gestión y búsqueda con blur */
+.gestion-bar-blur {
+    background: rgba(24, 32, 24, 0.55);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    border-radius: 18px;
+    box-shadow: 0 2px 12px 0 rgba(61,220,90,0.10);
+    border: 1.5px solid rgba(60, 220, 90, 0.13);
+    margin-bottom: 24px;
+}
+
+.gestion-title {
+    color: #3ddc5a;
+    font-weight: 600;
+    font-size: 1.2rem;
+    margin-bottom: 0;
+}
+
+/* Blur sólo para los botones del menú */
+.admin-blur-menu .nav-link {
+    background: rgba(255,255,255,0.10) !important;
+    color: #3ddc5a !important;
+    border: 1.5px solid transparent;
+    border-radius: 22px !important;
+    margin: 0 8px;
+    font-weight: 600;
+    font-size: 1.08rem;
+    padding: 8px 28px;
+    box-shadow: 0 2px 8px rgba(61,220,90,0.07);
+    transition: 
+        background 0.22s cubic-bezier(.4,0,.2,1),
+        color 0.22s cubic-bezier(.4,0,.2,1),
+        border 0.22s cubic-bezier(.4,0,.2,1),
+        box-shadow 0.22s cubic-bezier(.4,0,.2,1);
+    outline: none;
+}
+
+.admin-blur-menu .nav-link.active,
+.admin-blur-menu .nav-link:focus,
+.admin-blur-menu .nav-link:hover {
+    background: #fff !important;
+    color: #236d2c !important;
+    border: 1.5px solid #3ddc5a;
+    box-shadow: 0 4px 16px 0 rgba(61,220,90,0.13);
+}
+
+.admin-blur-menu .nav-link.active {
+    background: linear-gradient(90deg, #3ddc5a 0%, #236d2c 100%) !important;
+    color: #fff !important;
+    border: 1.5px solid #3ddc5a;
+    box-shadow: 0 6px 20px 0 rgba(61,220,90,0.18);
+}
+
+/* Paleta de colores para UX/UI amigable */
+.card, .card-header, .card-body, .table-responsive, .search-container, .input-group, .form-control, .form-select {
+    background: rgba(30, 34, 32, 0.92) !important;
+    border-radius: 16px;
+    border: 1.5px solid rgba(60, 220, 90, 0.10);
+    color: #e6f2e6;
+}
+
+.card-header {
+    color: #3ddc5a !important;
+    font-weight: 600;
+    font-size: 1.15rem;
+    border-bottom: 1px solid #3ddc5a33 !important;
+    background: transparent !important;
+}
+
+.table {
+    background: rgba(30, 34, 32, 0.92);
+    color: #e6f2e6;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+}
+.table thead tr {
+    background: rgba(35, 60, 35, 0.85);
+    color: #fff;
+}
+.table thead tr th {
+    border-bottom: 2px solid #236d2c;
+    font-weight: 600;
+    font-size: 1rem;
+    background: rgba(35, 60, 35, 0.85);
+    transition: background 0.2s, color 0.2s;
+}
+
+/* Forzar encabezados de tabla en una sola línea y alineados */
+.table thead th, .table-dark thead th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+.table thead tr th.sortable:hover,
+.table thead tr th.sortable.sort-asc,
+.table thead tr th.sortable.sort-desc {
+    background: #20532b;
+    color: #3ddc5a;
+}
+.table-striped>tbody>tr:nth-of-type(odd) {
+    background-color: rgba(24, 32, 24, 0.35);
+}
+.table-hover tbody tr:hover {
+    background-color: #222c24;
+    color: #3ddc5a;
+}
+.table-hover tbody tr:hover td, .table-hover tbody tr:hover th {
+    background-color: #222c24 !important;
+    color: #3ddc5a !important;
+}
+.stock-warning {
+    background-color: #3a2e1a !important;
+    color: #ffe066 !important;
+}
+
+.form-control, .form-select {
+    background: rgba(30, 40, 30, 0.82) !important;
+    color: #e6f2e6 !important;
+    border: 1.5px solid #3ddc5a55 !important;
+    border-radius: 10px !important;
+}
+.form-control:focus, .form-select:focus {
+    border-color: #3ddc5a !important;
+    background: rgba(40, 60, 40, 0.92) !important;
+    color: #e6f2e6 !important;
+}
+
+.input-group-text {
+    background: rgba(30, 40, 30, 0.82) !important;
+    color: #3ddc5a !important;
+    border: 1.5px solid #3ddc5a55 !important;
+}
+
+.search-container {
+    background: rgba(24, 32, 24, 0.55);
+    border-radius: 12px;
+    padding: 10px 16px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 8px rgba(61,220,90,0.06);
+}
+
+.btn-primary, .btn-primary:active, .btn-primary:focus {
+    background: linear-gradient(90deg, #236d2c 0%, #3ddc5a 100%) !important;
+    border: none !important;
+    color: #fff !important;
+    border-radius: 12px !important;
+    font-weight: 600;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 12px 0 rgba(61,220,90,0.10);
+    transition: background 0.18s, transform 0.18s;
+}
+.btn-primary:hover {
+    background: linear-gradient(90deg, #3ddc5a 0%, #236d2c 100%) !important;
+    color: #181a1b !important;
+    transform: translateY(-2px) scale(1.03);
+}
+.btn-secondary {
+    background: rgba(30, 40, 30, 0.82) !important;
+    border: 1.5px solid #3ddc5a55 !important;
+    color: #e6f2e6 !important;
+    border-radius: 12px !important;
+}
+.btn-outline-primary, .btn-outline-danger {
+    border-radius: 20px;
+    padding: 2px 12px;
+}
+.btn-outline-primary {
+    color: #3ddc5a;
+    border-color: #3ddc5a;
+    background: transparent;
+}
+.btn-outline-primary:hover {
+    background: #236d2c;
+    color: #fff;
+    border-color: #236d2c;
+}
+.btn-outline-danger {
+    color: #dc3545;
+    border-color: #dc3545;
+    background: transparent;
+}
+.btn-outline-danger:hover {
+    background: #bb2d3b;
+    color: #fff;
+    border-color: #bb2d3b;
+}
+
+hr {
+    border-top: 1px solid #3ddc5a33;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    background: #181a1b;
+}
+::-webkit-scrollbar-thumb {
+    background: #23272b;
+    border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #2e8b39;
+}
+
+/* Tablas dark elegantes */
+.table-dark {
+    background-color: #23272b !important;
+    color: #e6f2e6 !important;
+}
+.table-dark thead tr {
+    background: #1a1d1f !important;
+    color: #3ddc5a !important;
+}
+.table-dark thead tr th {
+    border-bottom: 2px solid #3ddc5a !important;
+    font-weight: 600;
+    font-size: 1rem;
+    background: #1a1d1f !important;
+}
+.table-dark.table-striped>tbody>tr:nth-of-type(odd) {
+    background-color: #181a1b !important;
+}
+.table-dark.table-hover tbody tr:hover {
+    background-color: #20532b !important;
+    color: #fff !important;
+}
+.table-dark .stock-warning {
+    background-color: #3a2e1a !important;
+    color: #ffe066 !important;
+}
+
+/* Box para englobar cada sección/tab con blur y contraste */
+.gestion-box {
+    background: rgba(34, 38, 40, 0.78);
+    border-radius: 24px;
+    box-shadow: 0 6px 32px 0 rgba(61,220,90,0.13);
+    padding: 28px 18px 22px 18px;
+    margin-bottom: 40px;
+    border: 1.5px solid rgba(60, 220, 90, 0.18);
+    backdrop-filter: blur(18px) saturate(120%);
+    -webkit-backdrop-filter: blur(18px) saturate(120%);
+    transition: box-shadow 0.2s, background 0.2s;
+}
+
+/* Mejora contraste de formularios dentro de .gestion-box */
+.gestion-box form .form-label {
+    color: #b6ffb6;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+.gestion-box form .form-control,
+.gestion-box form .form-select {
+    background: rgba(40, 60, 40, 0.85) !important;
+    color: #e6fbe6 !important;
+    border: 1.5px solid #3ddc5a !important;
+    border-radius: 10px !important;
+    font-size: 1.08rem;
+    box-shadow: 0 1px 6px 0 rgba(61,220,90,0.07);
+    transition: border 0.18s, background 0.18s;
+}
+
+.gestion-box form .form-control:focus,
+.gestion-box form .form-select:focus {
+    border-color: #6fff8a !important;
+    background: rgba(60, 90, 60, 0.95) !important;
+    color: #fff !important;
+}
+
+.gestion-box form .btn-primary,
+.gestion-box form .btn-secondary {
+    margin-top: 8px;
+}
+
+.gestion-box form hr {
+    border-top: 1px solid #3ddc5a33;
+    margin: 18px 0;
+}
+
+/* Placeholder de búsqueda más claro y visible */
+.search-input::placeholder {
+    color: #aaffc3 !important;
+    opacity: 1 !important;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+/* Mejora la visibilidad del input de ID (opcional) */
+#id_producto,
+#id_producto::placeholder {
+    color: #b6ffb6 !important;         /* Color claro para texto y placeholder */
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    opacity: 1 !important;
+    background: rgba(40, 60, 40, 0.95) !important; /* Fondo más contrastante */
+    border: 1.5px solid #3ddc5a !important;
+}
+#ubicacion, #ubicacion::placeholder {
+    color: #b6ffb6 !important;   /* Verde claro para texto y placeholder */
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    opacity: 1 !important;
+    background: rgba(40, 60, 40, 0.95) !important; /* Fondo más contrastante */
+    border: 1.5px solid #3ddc5a !important;
+}
+
+/* Mejora visibilidad del input de ID Producto en compras */
+#id_producto_compra,
+#id_producto_compra::placeholder {
+    color: #b6ffb6 !important;         /* Verde claro para texto y placeholder */
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    opacity: 1 !important;
+    background: rgba(40, 60, 40, 0.95) !important; /* Fondo más claro y contrastante */
+    border: 1.5px solid #3ddc5a !important;
+}
+
+/* Placeholder claro para input de teléfono de proveedores */
+#telefono::placeholder {
+    color: #aaffc3 !important;   /* Verde claro */
+    opacity: 1 !important;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+/* Responsive para la caja de gestión */
+@media (max-width: 900px) {
+    .gestion-box {
+        padding: 12px 4px 10px 4px;
+        border-radius: 14px;
+    }
+}
+@media (max-width: 600px) {
+    .gestion-box {
+        padding: 6px 1vw 6px 1vw;
+        border-radius: 8px;
+    }
+}
+
+/* Responsive para la barra de gestión */
+@media (max-width: 768px) {
+    .gestion-bar-blur {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px;
+    }
+    .gestion-bar-blur .d-flex {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+    .gestion-bar-blur .search-container {
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+}
+
+/* Quitar la línea blanca debajo de las tabs del menú */
+.admin-blur-menu {
+    border-bottom: none !important;
+}
+
+.descripcion-row {
+    transition: max-height 0.4s cubic-bezier(.4,0,.2,1);
+    overflow: hidden;
+    padding: 0 !important;
+}
+.descripcion-row .card {
+    margin-bottom: 0;
+    border-radius: 0 0 16px 16px;
+}
+
+.custom-alert-blur {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 9999;
+    min-width: 320px;
+    max-width: 90vw;
+    background: rgba(30, 40, 30, 0.92);
+    color: #fff;
+    border: 2px solid #3ddc5a;
+    border-radius: 18px;
+    box-shadow: 0 4px 32px 0 rgba(61,220,90,0.18);
+    padding: 28px 44px 22px 22px;
+    font-size: 1.08rem;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    backdrop-filter: blur(10px) saturate(120%);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    animation: popupScaleIn 0.35s cubic-bezier(.4,0,.2,1);
+}
+@keyframes popupScaleIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.7);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+.close-alert {
+    background: none;
+    border: none;
+    color: #3ddc5a;
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    margin-left: auto;
+    transition: color 0.2s;
+}
+.close-alert:hover {
+    color: #fff;
+}
+
+/* Backdrop blur para modales tipo Android */
+.custom-blur-backdrop {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9998;
+    background: rgba(18, 22, 20, 0.35);
+    backdrop-filter: blur(8px) saturate(120%);
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+    transition: opacity 0.25s;
+}
+
+/* Botón cancelar personalizado */
+.btn-cancel-custom {
+    background: transparent;
+    color: #3ddc5a;
+    border: 2px solid #3ddc5a;
+    border-radius: 14px;
+    padding: 10px 28px;
+    font-size: 1.08rem;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, border 0.18s, box-shadow 0.18s;
+    box-shadow: 0 2px 8px 0 rgba(61,220,90,0.07);
+}
+.btn-cancel-custom:hover, .btn-cancel-custom:focus {
+    background: #3ddc5a;
+    color: #181a1b;
+    border-color: #3ddc5a;
+    outline: none;
+}
+
+/* Botón confirmar personalizado */
+.btn-confirm-custom {
+    background: linear-gradient(90deg, #236d2c 0%, #3ddc5a 100%);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 10px 28px;
+    font-size: 1.08rem;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 2px 12px 0 rgba(61,220,90,0.10);
+    transition: background 0.18s, color 0.18s, transform 0.18s;
+}
+.btn-confirm-custom:hover, .btn-confirm-custom:focus {
+    background: linear-gradient(90deg, #3ddc5a 0%, #236d2c 100%);
+    color: #181a1b;
+    transform: translateY(-2px) scale(1.03);
+    outline: none;
+}
